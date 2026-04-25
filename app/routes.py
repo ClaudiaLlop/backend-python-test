@@ -1,4 +1,4 @@
-from fastapi import APIRouter, status, HTTPException
+from fastapi import APIRouter, status, HTTPException, BackgroundTasks
 from models import NotificationCreateResponse, NotificationCreate, NotificationStatusResponse
 from service import service
 
@@ -21,3 +21,12 @@ async def get_request(id: str):
     if not record:
         raise HTTPException(status_code=404, detail="Request not found")
     return NotificationStatusResponse(id=record.id, status=record.status)
+
+
+@router.post("requests/{id}/process", response_model=None, status_code=status.HTTP_202_ACCEPTED)
+async def process_request(id: str, background_tasks: BackgroundTasks):
+    record = await service.get(id)
+    if not record:
+        raise HTTPException(status_code=404, detail="Request not found")
+    background_tasks.add_task(service.process, id)
+    return None

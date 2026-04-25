@@ -1,6 +1,7 @@
 import uuid
 
 from entities import NotificationRecord, Status
+from provider import send_notification
 
 
 class NotificationService:
@@ -23,5 +24,25 @@ class NotificationService:
     async def update_status(self, id: str, status: Status) -> None:
         if id in self._data:
             self._data[id].status = status
+
+    async def process(self, id: str) -> None:
+        record = self._data.get(id)
+        if not record:
+            return
+
+        record.status = Status.PROCESSING
+        try:
+            response = await send_notification(
+                to=record.to,
+                message=record.message,
+                type=record.type
+            )
+            if response.status_code == 200:
+                record.status = Status.SENT
+            else:
+                record.status = Status.FAILED
+        except Exception:
+            record.status = Status.FAILED
+
 
 service = NotificationService()
