@@ -1,7 +1,10 @@
+import logging
 import uuid
 
 from entities import NotificationRecord, Status
 from provider import send_notification
+
+logger = logging.getLogger(__name__)
 
 
 class NotificationService:
@@ -39,10 +42,13 @@ class NotificationService:
             )
             if response.status_code == 200:
                 record.status = Status.SENT
+                logger.info(f"Notification {id} sent successfully")
             else:
                 record.status = Status.FAILED
-        except Exception:
+                logger.warning(f"Notification {id} failed with status {response.status_code}")
+        except Exception as e:
             record.status = Status.FAILED
+            logger.warning(f"Notification {id} failed with exception {e}")
 
 
 service = NotificationService()

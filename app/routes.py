@@ -1,4 +1,6 @@
 from fastapi import APIRouter, status, HTTPException, BackgroundTasks
+
+from entities import Status
 from models import NotificationCreateResponse, NotificationCreate, NotificationStatusResponse
 from service import service
 
@@ -28,5 +30,7 @@ async def process_request(id: str, background_tasks: BackgroundTasks):
     record = await service.get(id)
     if not record:
         raise HTTPException(status_code=404, detail="Request not found")
+    if record.status != Status.QUEUED:
+        raise HTTPException(status_code=409, detail="Request already processed")
     background_tasks.add_task(service.process, id)
     return None

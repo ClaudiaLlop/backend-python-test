@@ -1,5 +1,5 @@
 import httpx
-from tenacity import retry, stop_after_attempt, retry_if_result, wait_exponential
+from tenacity import retry, stop_after_attempt, retry_if_result, wait_exponential, retry_if_exception_type
 
 PROVIDER_URL = "http://localhost:3001/v1/notify"
 API_KEY = "test-dev-2026"
@@ -10,7 +10,7 @@ def _is_retryable(response: httpx.Response) -> bool:
 
 
 @retry(
-    retry=retry_if_result(_is_retryable),
+    retry=retry_if_result(_is_retryable) | retry_if_exception_type((httpx.TimeoutException, httpx.ConnectError)),
     stop=stop_after_attempt(5),
     wait=wait_exponential(multiplier=1, min=1, max=10)
 )
